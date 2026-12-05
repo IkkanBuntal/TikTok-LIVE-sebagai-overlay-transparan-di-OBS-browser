@@ -1,24 +1,55 @@
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
 import { WebSocketServer } from 'ws';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 
-const username = process.argv[2];
-if (!username) {
-  console.error('pakai: node server.js <username_tiktok>  (atau: node server.js test)');
-  process.exit(1);
+function readPort(name, fallback) {
+  const port = Number(process.env[name] || fallback);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`${name} harus berupa nomor port antara 1 dan 65535.`);
+  }
+  return port;
 }
 
-// overlay.html dibaca tiap request, jadi edit CSS cukup refresh halaman
-const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+const overlayPort = readPort('OVERLAY_PORT', 3000);
+const controlPort = readPort('CONTROL_PORT', 3001);
+if (overlayPort === controlPort) throw new Error('Port overlay dan panel kontrol harus berbeda.');
+const username = process.argv[2];
+
+const overlayServer = http.createServer((req, res) => {
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
   res.end(readFileSync(new URL('./overlay.html', import.meta.url)));
 });
 
-const wss = new WebSocketServer({ server, path: '/ws' });
-function broadcast(obj) {
-  const msg = JSON.stringify(obj);
-  for (const c of wss.clients) if (c.readyState === 1) c.send(msg);
+const wss = new WebSocketServer({ server: overlayServer, path: '/ws' });
+wss.on('error', (error) => {
+  console.error(`Overlay gagal dijalankan pada port ${overlayPort}: ${error.message}`);
+  process.exit(1);
+});
+let controlServer;
+let activeConnection;
+let tunnelProcess;
+let testInterval;
+
+const session = {
+  running: false,
+  username: '',
+  liveStatus: 'stopped',
+  tunnelStatus: 'stopped',
+  tunnelUrl: '',
+  error: '',
+};
+
+function broadcast(message) {
+  const data = JSON.stringify(message);
+  for (const client of wss.clients) {
+    if (client.readyState === 1) client.send(data);
+  }
 }
 
 function mapTikTokBadges(user) {
@@ -41,22 +72,256 @@ function mapTikTokBadges(user) {
     .slice(0, 5);
 }
 
-if (username === 'test') {
-  // mode tes: kirim chat palsu tiap 2 detik, tanpa perlu LIVE
-  let n = 1;
-  setInterval(() => broadcast({ user: 'Penonton' + n, text: 'Halo, ini chat tes nomor ' + n++ }), 2000);
-} else {
-  const conn = new TikTokLiveConnection(username, {});
-  conn.on(WebcastEvent.CHAT, (d) => {
+function connectToTikTok(liveUsername, onConnected, onError) {
+  const connection = new TikTokLiveConnection(liveUsername, {});
+  connection.on(WebcastEvent.CHAT, (message) => {
     broadcast({
-      user: d.user?.nickname ?? d.nickname ?? d.uniqueId ?? '?',
-      text: d.comment ?? d.content ?? d.text ?? '',
-      badges: mapTikTokBadges(d.user),
+      user: message.user?.nickname ?? message.nickname ?? message.uniqueId ?? '?',
+      text: message.comment ?? message.content ?? message.text ?? '',
+      badges: mapTikTokBadges(message.user),
     });
   });
-  conn.connect()
-    .then((s) => console.log('Terhubung ke room', s.roomId))
-    .catch((e) => console.error('Gagal konek:', e));
+  connection.connect().then(onConnected).catch(onError);
+  return connection;
 }
 
-server.listen(3000, '127.0.0.1', () => console.log('Overlay: http://localhost:3000'));
+function getCloudflaredPath() {
+  const configuredPath = process.env.CLOUDFLARED_PATH;
+  const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
+  const installedPath = join(programFilesX86, 'cloudflared', 'cloudflared.exe');
+  if (configuredPath && existsSync(configuredPath)) return configuredPath;
+  if (existsSync(installedPath)) return installedPath;
+  return 'cloudflared';
+}
+
+function startTunnel() {
+  session.tunnelStatus = 'starting';
+  const process = spawn(
+    getCloudflaredPath(),
+    ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${overlayPort}`],
+    { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  tunnelProcess = process;
+
+  let output = '';
+  const readOutput = (chunk) => {
+    output = (output + chunk.toString()).slice(-8000);
+    const url = output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i)?.[0];
+    if (url) {
+      session.tunnelUrl = url;
+      session.tunnelStatus = 'ready';
+    }
+  };
+  process.stdout.on('data', readOutput);
+  process.stderr.on('data', readOutput);
+  process.on('error', (error) => {
+    if (tunnelProcess !== process) return;
+    session.tunnelStatus = 'error';
+    session.error = `Cloudflare Tunnel gagal dijalankan: ${error.message}`;
+  });
+  process.on('exit', (code) => {
+    if (tunnelProcess !== process) return;
+    tunnelProcess = undefined;
+    session.tunnelUrl = '';
+    session.tunnelStatus = 'error';
+    session.error = `Cloudflare Tunnel berhenti (kode ${code ?? 'tidak diketahui'}).`;
+  });
+}
+
+function getSessionStatus() {
+  return { ...session };
+}
+
+function startSession(liveUsername) {
+  session.running = true;
+  session.username = liveUsername;
+  session.liveStatus = liveUsername === 'test' ? 'mode tes' : 'menghubungkan';
+  session.tunnelStatus = 'starting';
+  session.tunnelUrl = '';
+  session.error = '';
+
+  if (liveUsername === 'test') {
+    let number = 1;
+    testInterval = setInterval(() => {
+      broadcast({ user: `Penonton${number}`, text: `Halo, ini chat tes nomor ${number++}` });
+    }, 2000);
+  } else {
+    const connection = connectToTikTok(
+      liveUsername,
+      (room) => {
+        if (activeConnection === connection) session.liveStatus = `terhubung ke room ${room.roomId}`;
+      },
+      (error) => {
+        if (activeConnection === connection) {
+          session.liveStatus = 'gagal terhubung';
+          session.error = `Koneksi TikTok gagal: ${error.message ?? error}`;
+        }
+      },
+    );
+    activeConnection = connection;
+  }
+
+  startTunnel();
+}
+
+async function stopSession() {
+  if (testInterval) {
+    clearInterval(testInterval);
+    testInterval = undefined;
+  }
+
+  const connection = activeConnection;
+  activeConnection = undefined;
+  const tunnel = tunnelProcess;
+  tunnelProcess = undefined;
+  if (tunnel && tunnel.exitCode === null) tunnel.kill();
+
+  let error = '';
+  if (connection) {
+    try {
+      await connection.disconnect();
+    } catch (disconnectError) {
+      error = `Koneksi TikTok gagal dihentikan: ${disconnectError.message ?? disconnectError}`;
+    }
+  }
+
+  session.running = false;
+  session.username = '';
+  session.liveStatus = 'stopped';
+  session.tunnelStatus = 'stopped';
+  session.tunnelUrl = '';
+  session.error = error;
+}
+
+function sendJson(res, status, body) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(JSON.stringify(body));
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 4096) throw new RangeError('Permintaan terlalu besar.');
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+async function handleControlRequest(req, res) {
+  const allowedHosts = new Set([`localhost:${controlPort}`, `127.0.0.1:${controlPort}`]);
+  const allowedOrigins = new Set([
+    `http://localhost:${controlPort}`,
+    `http://127.0.0.1:${controlPort}`,
+  ]);
+  if (!allowedHosts.has(req.headers.host?.toLowerCase())) {
+    sendJson(res, 403, { error: 'Control panel hanya dapat dibuka dari komputer ini.' });
+    return;
+  }
+  if (req.headers.origin && !allowedOrigins.has(req.headers.origin)) {
+    sendJson(res, 403, { error: 'Origin permintaan tidak diizinkan.' });
+    return;
+  }
+
+  const path = req.url?.split('?')[0];
+  if (req.method === 'GET' && (path === '/' || path === '/control')) {
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(readFileSync(new URL('./control.html', import.meta.url)));
+    return;
+  }
+  if (req.method === 'GET' && path === '/api/status') {
+    sendJson(res, 200, getSessionStatus());
+    return;
+  }
+  if (req.method === 'POST' && path === '/api/start') {
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (error) {
+      sendJson(res, 400, { error: `Data tidak valid: ${error.message}` });
+      return;
+    }
+    const liveUsername = typeof body?.username === 'string'
+      ? body.username.trim().replace(/^@/, '')
+      : '';
+    if (liveUsername !== 'test' && !/^[a-zA-Z0-9._]{1,24}$/.test(liveUsername)) {
+      sendJson(res, 400, { error: 'Masukkan username TikTok yang valid, atau "test" untuk mencoba.' });
+      return;
+    }
+    if (session.running) {
+      sendJson(res, 409, { error: 'Sesi sedang berjalan. Hentikan dulu sebelum memulai lagi.' });
+      return;
+    }
+    try {
+      startSession(liveUsername);
+    } catch (error) {
+      await stopSession();
+      session.liveStatus = 'error';
+      session.tunnelStatus = 'error';
+      session.error = error.message ?? String(error);
+      sendJson(res, 500, { error: session.error });
+      return;
+    }
+    sendJson(res, 202, getSessionStatus());
+    return;
+  }
+  if (req.method === 'POST' && path === '/api/stop') {
+    await stopSession();
+    sendJson(res, 200, getSessionStatus());
+    return;
+  }
+  sendJson(res, 404, { error: 'Halaman atau endpoint tidak ditemukan.' });
+}
+
+function startLegacyMode(liveUsername) {
+  if (liveUsername === 'test') {
+    let number = 1;
+    testInterval = setInterval(() => {
+      broadcast({ user: `Penonton${number}`, text: `Halo, ini chat tes nomor ${number++}` });
+    }, 2000);
+    return;
+  }
+  activeConnection = connectToTikTok(
+    liveUsername,
+    (room) => console.log('Terhubung ke room', room.roomId),
+    (error) => console.error('Gagal konek:', error),
+  );
+}
+
+overlayServer.listen(overlayPort, '127.0.0.1', () => {
+  console.log(`Overlay lokal: http://127.0.0.1:${overlayPort}`);
+});
+
+if (username) {
+  startLegacyMode(username);
+} else {
+  controlServer = http.createServer((req, res) => {
+    void handleControlRequest(req, res);
+  });
+  controlServer.on('error', (error) => {
+    console.error(`Panel kontrol gagal dijalankan pada port ${controlPort}: ${error.message}`);
+    process.exit(1);
+  });
+  controlServer.listen(controlPort, '127.0.0.1', () => {
+    console.log(`Panel kontrol: http://127.0.0.1:${controlPort}`);
+  });
+}
+
+process.on('SIGINT', () => {
+  void stopSession().finally(() => {
+    for (const client of wss.clients) client.close();
+    wss.close();
+    overlayServer.close();
+    controlServer?.close();
+  });
+});
+process.on('exit', () => {
+  if (tunnelProcess && tunnelProcess.exitCode === null) tunnelProcess.kill();
+});

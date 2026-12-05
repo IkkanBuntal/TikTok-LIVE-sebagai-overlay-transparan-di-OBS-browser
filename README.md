@@ -9,41 +9,48 @@ Aplikasi Node.js sederhana untuk menampilkan chat TikTok LIVE sebagai overlay tr
 - OBS Studio jika ingin menampilkan overlay saat streaming
 - Username akun TikTok yang sedang LIVE untuk mode LIVE
 
-## Instalasi
+## Instalasi dan cara pakai cepat (Windows)
 
-1. Unduh atau clone proyek ini, lalu buka terminal di folder proyek.
-2. Pasang dependensi:
+Launcher ini membuka panel kontrol lokal di browser; ini belum berupa file `.exe` mandiri. Instalasi Node.js dan Cloudflare Tunnel cukup dilakukan satu kali.
+
+1. Pasang [Node.js versi LTS](https://nodejs.org/) jika belum ada.
+2. Unduh ZIP proyek dari GitHub dan ekstrak, atau clone repo ini. Buka folder proyek.
+3. Klik kanan folder, pilih **Open in Terminal**, lalu pasang dependensi satu kali:
 
    ```sh
    npm install
    ```
 
-3. Jalankan mode tes untuk memastikan overlay berfungsi:
+4. Pasang Cloudflare Tunnel (`cloudflared`) agar dapat membuat link HTTPS sementara:
 
-   ```sh
-   node server.js test
+   ```powershell
+   winget install --id Cloudflare.cloudflared
    ```
 
-4. Buka `http://localhost:3000` di browser. Pesan tes akan muncul setiap dua detik.
-5. Hentikan server dengan `Ctrl+C` setelah selesai mencoba.
+   Quick Tunnel gratis dan tidak memerlukan akun Cloudflare. Jika sudah terpasang di lokasi standar Windows `C:\Program Files (x86)\cloudflared\cloudflared.exe`, aplikasi akan menemukannya otomatis.
+5. Klik dua kali `start.bat`, atau jalankan `npm start` di terminal. Panel kontrol akan terbuka di `http://127.0.0.1:3001`.
+6. Masukkan username TikTok yang sedang LIVE (tanpa `@`), lalu tekan **Mulai**. Untuk mencoba tanpa LIVE, masukkan `test`.
+7. Tunggu status **Tunnel: ready** dan link HTTPS tampil. Tekan **Salin link**, lalu masukkan link tersebut ke sumber **Link** di TikTok LIVE Studio.
+8. Biarkan jendela terminal dan aplikasi tetap berjalan selama digunakan. Tekan **Hentikan** di panel setelah selesai, lalu tutup jendela terminal.
 
-## Menggunakan chat TikTok LIVE
+Jika `cloudflared` dipasang di lokasi lain, atur variabel lingkungan `CLOUDFLARED_PATH` ke lokasi file executable-nya. Jika tombol Mulai menampilkan error `spawn cloudflared ENOENT`, pasang Cloudflare Tunnel atau atur variabel tersebut.
 
-Jalankan server dengan username akun TikTok yang sedang LIVE (tanpa `@`):
+Jika port `3000` atau `3001` sedang dipakai aplikasi lain, hentikan aplikasi itu terlebih dahulu. Atau, tentukan port lain saat menjalankan aplikasi, misalnya di PowerShell: `$env:OVERLAY_PORT=3100; $env:CONTROL_PORT=3101; npm start`.
+
+## Menjalankan overlay
+
+Panel kontrol menjalankan overlay lokal di `http://127.0.0.1:3000`. Gunakan alamat ini sebagai sumber Browser di OBS.
+
+Mode `test` atau username LIVE bisa dijalankan dari panel kontrol. Cara lama dari terminal juga masih didukung:
 
 ```sh
-node server.js username_tiktok
-```
-
-Contoh:
-
-```sh
+node server.js test
 node server.js nama_akun
 ```
 
-Saat server berhasil berjalan, terminal menampilkan alamat overlay `http://localhost:3000`. Jika koneksi ke LIVE gagal, periksa pesan error di terminal dan pastikan username benar serta akun sedang LIVE.
+Jika memakai cara lama ini, server menyediakan overlay di `http://127.0.0.1:3000` tanpa panel kontrol dan tanpa tunnel otomatis.
 
-## Memasang di OBS Studio
+## Memasang overlay di OBS Studio
 
 1. Jalankan server dengan mode tes atau username LIVE seperti di atas. Biarkan terminal tetap terbuka.
 2. Di OBS, pada bagian **Sources**, klik **+** lalu pilih **Browser**.
@@ -61,25 +68,18 @@ Latar overlay transparan. Pesan terbaru tampil di bagian kiri bawah; maksimal 12
 
 ## Memasang di TikTok LIVE Studio
 
-TikTok LIVE Studio dapat menolak alamat lokal seperti `localhost` atau `127.0.0.1`. Untuk mencobanya, jalankan server LIVE, lalu di terminal kedua buat URL HTTPS sementara dengan Cloudflare Tunnel:
-
-```sh
-cloudflared tunnel --url http://127.0.0.1:3000
-```
-
-Masukkan URL `https://...trycloudflare.com` yang muncul di terminal sebagai sumber **Link** di TikTok LIVE Studio. Biarkan server dan tunnel tetap berjalan selama LIVE; hentikan tunnel dengan `Ctrl+C` setelah selesai.
-
-URL tunnel bersifat publik. Siapa pun yang memilikinya dapat melihat overlay dan chat yang ditampilkan, jadi jangan bagikan URL dan jangan biarkan tunnel berjalan saat tidak digunakan.
+Panel kontrol membuat Cloudflare Quick Tunnel secara otomatis. Masukkan URL `https://...trycloudflare.com` yang ditampilkan sebagai sumber **Link** di TikTok LIVE Studio. URL tunnel bersifat publik dan sementara: siapa pun yang memilikinya dapat membuka overlay serta melihat chat yang ditampilkan. Jangan bagikan link; tekan **Hentikan** setelah selesai. Link baru akan dibuat saat aplikasi dijalankan kembali.
 
 ## Cara kerjanya
 
 - `server.js` menyajikan halaman overlay pada port `3000` dan membuka koneksi WebSocket pada endpoint `/ws`.
+- Panel kontrol berjalan lokal pada port `3001`; port ini tidak diteruskan ke tunnel. Tunnel hanya diarahkan ke overlay pada port `3000`.
 - Dalam mode LIVE, `tiktok-live-connector` menerima event chat dari LIVE dan meneruskannya ke overlay.
 - Dalam mode `test`, server mengirim chat contoh setiap dua detik tanpa perlu membuka LIVE.
 - `overlay.html` menerima pesan dan badge TikTok, lalu menampilkannya tanpa memuat ulang halaman.
 
 ## Catatan
 
-- Server hanya mendengarkan pada `127.0.0.1`, sehingga alamat tersebut ditujukan untuk digunakan di komputer yang menjalankan server.
+- Server dan panel kontrol hanya mendengarkan pada `127.0.0.1`; panel kontrol tidak diekspos melalui tunnel.
 - Koneksi chat LIVE bergantung pada layanan TikTok dan library pihak ketiga `tiktok-live-connector`; perubahan layanan TikTok dapat memengaruhi koneksi.
 - Proyek ini hanya menampilkan chat. Proyek tidak mengirim pesan atau mengendalikan akun TikTok.

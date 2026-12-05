@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontrol TikTok LIVE Overlay</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+           background: #10131b; color: #f5f6fa; }
+    main { box-sizing: border-box; width: min(100% - 32px, 560px); padding: 28px;
+           background: #1b202b; border: 1px solid #303747; border-radius: 16px; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { color: #b8c0ce; line-height: 1.5; }
+    label { display: block; margin: 22px 0 8px; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #485266;
+            border-radius: 8px; background: #11151d; color: #fff; font: inherit; }
+    .buttons { display: flex; gap: 10px; margin-top: 14px; }
+    button { padding: 11px 16px; border: 0; border-radius: 8px; color: white;
+             font: inherit; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .45; cursor: default; }
+    #start { background: #e83e78; }
+    #stop, #copy { background: #3a4558; }
+    .status { display: grid; grid-template-columns: 130px 1fr; gap: 8px;
+              margin-top: 22px; padding: 14px; border-radius: 8px; background: #11151d; }
+    .key { color: #aab4c4; }
+    #error { min-height: 0; color: #ff8296; white-space: pre-wrap; }
+    #error:empty { display: none; }
+    #link-section { margin-top: 22px; }
+    #link-section[hidden] { display: none; }
+    #link { color: #8fd7ff; }
+    #copy-note { min-height: 1.5em; color: #9de0b0; }
+    .hint { margin-bottom: 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kontrol TikTok LIVE Overlay</h1>
+    <p>Masukkan username LIVE untuk membuat link overlay HTTPS. Link ini sementara dan perlu dibuat lagi saat aplikasi dijalankan kembali.</p>
+
+    <form id="form">
+      <label for="username">Username TikTok</label>
+      <input id="username" name="username" autocomplete="off" placeholder="contoh: nama_akun" required>
+      <p class="hint">Masukkan username tanpa @. Ketik <strong>test</strong> untuk mencoba tanpa LIVE.</p>
+      <div class="buttons">
+        <button id="start" type="submit">Mulai</button>
+        <button id="stop" type="button" disabled>Hentikan</button>
+      </div>
+    </form>
+
+    <section class="status" aria-live="polite">
+      <span class="key">Sesi</span><span id="session-status">Memeriksa...</span>
+      <span class="key">TikTok LIVE</span><span id="live-status">-</span>
+      <span class="key">Tunnel</span><span id="tunnel-status">-</span>
+    </section>
+    <p id="error" role="alert"></p>
+
+    <section id="link-section" hidden>
+      <label for="link">Link HTTPS untuk TikTok LIVE Studio</label>
+      <input id="link" readonly>
+      <div class="buttons">
+        <button id="copy" type="button">Salin link</button>
+      </div>
+      <p id="copy-note" aria-live="polite"></p>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('form');
+    const startButton = document.getElementById('start');
+    const stopButton = document.getElementById('stop');
+    const errorElement = document.getElementById('error');
+    const linkSection = document.getElementById('link-section');
+    const linkInput = document.getElementById('link');
+    const copyNote = document.getElementById('copy-note');
+
+    async function request(path, body) {
+      const response = await fetch(path, {
+        method: body ? 'POST' : 'GET',
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Permintaan gagal (${response.status}).`);
+      return data;
+    }
+
+    function render(status) {
+      document.getElementById('session-status').textContent = status.running
+        ? `Berjalan${status.username ? ` (${status.username})` : ''}`
+        : 'Tidak berjalan';
+      document.getElementById('live-status').textContent = status.liveStatus;
+      document.getElementById('tunnel-status').textContent = status.tunnelStatus;
+      startButton.disabled = status.running;
+      stopButton.disabled = !status.running;
+      linkSection.hidden = !status.tunnelUrl;
+      if (status.tunnelUrl) linkInput.value = status.tunnelUrl;
+      errorElement.textContent = status.error || '';
+    }
+
+    async function refresh() {
+      try {
+        render(await request('/api/status'));
+      } catch (error) {
+        errorElement.textContent = error.message;
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorElement.textContent = '';
+      try {
+        render(await request('/api/start', { username: document.getElementById('username').value }));
+      } catch (error) {
+        errorElement.textContent = error.message;
+      }
+    });
+
+    stopButton.addEventListener('click', async () => {
+      errorElement.textContent = '';
+      try {
+        render(await request('/api/stop', {}));
+      } catch (error) {
+        errorElement.textContent = error.message;
+      }
+    });
+
+    document.getElementById('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(linkInput.value);
+        copyNote.textContent = 'Link berhasil disalin.';
+      } catch (error) {
+        copyNote.textContent = `Gagal menyalin otomatis: ${error.message}. Pilih dan salin link secara manual.`;
+      }
+    });
+
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>
