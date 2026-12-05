@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden;
+               font-family: "Segoe UI", sans-serif; }
+  #chat { position: absolute; bottom: 10px; left: 10px; right: 10px;
+          display: flex; flex-direction: column; gap: 6px; }
+  .msg { background: rgba(0,0,0,.55); color: #fff; padding: 8px 12px;
+         border-radius: 14px; font-size: 22px; width: fit-content;
+         max-width: 100%; animation: pop .25s ease-out; }
+  .user { color: #ff4d8d; font-weight: 700; margin-right: 6px; }
+  @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.95); }
+                   to   { opacity: 1; transform: none; } }
+</style>
+<div id="chat"></div>
+<script>
+  const chat = document.getElementById("chat");
+  function connect() {
+    const ws = new WebSocket("ws://localhost:3000/ws");
+    ws.onmessage = (e) => {
+      const { user, text } = JSON.parse(e.data);
+      const div = document.createElement("div");
+      div.className = "msg";
+      const u = document.createElement("span");
+      u.className = "user"; u.textContent = user;
+      div.append(u, document.createTextNode(text));
+      chat.appendChild(div);
+      while (chat.children.length > 12) chat.firstChild.remove();
+    };
+    ws.onclose = () => setTimeout(connect, 2000);
+  }
+  connect();
+</script>
