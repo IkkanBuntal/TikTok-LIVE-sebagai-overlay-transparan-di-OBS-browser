@@ -6,21 +6,26 @@
   <title>Kontrol TikTok LIVE Overlay</title>
   <style>
     :root { color-scheme: dark; font-family: "Segoe UI", sans-serif; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center;
-           background: #10131b; color: #f5f6fa; }
-    main { box-sizing: border-box; width: min(100% - 32px, 560px); padding: 28px;
+    body { margin: 0; min-height: 100vh; display: flex; justify-content: center;
+           padding: 24px 0; background: #10131b; color: #f5f6fa; }
+    main { box-sizing: border-box; width: min(100% - 32px, 560px); margin: auto 0; padding: 28px;
            background: #1b202b; border: 1px solid #303747; border-radius: 16px; }
     h1 { margin: 0 0 8px; font-size: 24px; }
+    h2 { margin: 24px 0 6px; font-size: 19px; }
     p { color: #b8c0ce; line-height: 1.5; }
     label { display: block; margin: 22px 0 8px; font-weight: 600; }
     input { box-sizing: border-box; width: 100%; padding: 12px; border: 1px solid #485266;
             border-radius: 8px; background: #11151d; color: #fff; font: inherit; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 190px; resize: vertical;
+               padding: 12px; border: 1px solid #485266; border-radius: 8px;
+               background: #11151d; color: #fff; font: 13px/1.5 Consolas, monospace; }
     .buttons { display: flex; gap: 10px; margin-top: 14px; }
     button { padding: 11px 16px; border: 0; border-radius: 8px; color: white;
              font: inherit; font-weight: 600; cursor: pointer; }
     button:disabled { opacity: .45; cursor: default; }
     #start { background: #e83e78; }
-    #stop, #copy { background: #3a4558; }
+    #stop, #copy, #css-reset { background: #3a4558; }
+    #css-save { background: #357a62; }
     .status { display: grid; grid-template-columns: 130px 1fr; gap: 8px;
               margin-top: 22px; padding: 14px; border-radius: 8px; background: #11151d; }
     .key { color: #aab4c4; }
@@ -30,6 +35,8 @@
     #link-section[hidden] { display: none; }
     #link { color: #8fd7ff; }
     #copy-note { min-height: 1.5em; color: #9de0b0; }
+    #css-note { min-height: 1.5em; color: #9de0b0; }
+    #css-note.error { color: #ff8296; }
     .hint { margin-bottom: 0; font-size: 14px; }
   </style>
 </head>
@@ -55,6 +62,20 @@
     </section>
     <p id="error" role="alert"></p>
 
+    <section id="custom-css">
+      <h2>Kustomisasi CSS overlay</h2>
+      <p class="hint">Tambahkan aturan CSS untuk mengubah tampilan chat, badge, dan posisi. Perubahan langsung diterapkan ke overlay yang sedang terbuka. Kosongkan untuk memakai gaya bawaan.</p>
+      <label for="css-editor">CSS kustom</label>
+      <textarea id="css-editor" spellcheck="false" placeholder=".msg { background: rgba(0, 0, 0, .75); border-radius: 8px; }
+.user { color: #ffd166; }
+#chat { left: 30px; bottom: 30px; }"></textarea>
+      <div class="buttons">
+        <button id="css-save" type="button">Simpan CSS</button>
+        <button id="css-reset" type="button">Reset ke bawaan</button>
+      </div>
+      <p id="css-note" role="status" aria-live="polite"></p>
+    </section>
+
     <section id="link-section" hidden>
       <label for="link">Link HTTPS untuk TikTok LIVE Studio</label>
       <input id="link" readonly>
@@ -72,6 +93,10 @@
     const linkSection = document.getElementById('link-section');
     const linkInput = document.getElementById('link');
     const copyNote = document.getElementById('copy-note');
+    const cssEditor = document.getElementById('css-editor');
+    const cssSaveButton = document.getElementById('css-save');
+    const cssResetButton = document.getElementById('css-reset');
+    const cssNote = document.getElementById('css-note');
 
     async function request(path, body) {
       const response = await fetch(path, {
@@ -80,7 +105,11 @@
         body: body ? JSON.stringify(body) : undefined,
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || `Permintaan gagal (${response.status}).`);
+      if (!response.ok) {
+        const error = new Error(data.error || `Permintaan gagal (${response.status}).`);
+        error.status = response.status;
+        throw error;
+      }
       return data;
     }
 
@@ -105,6 +134,41 @@
       }
     }
 
+    async function loadCustomCss() {
+      try {
+        const result = await request('/api/css');
+        cssEditor.value = result.css;
+      } catch (error) {
+        if (error.status === 404) {
+          cssEditor.disabled = true;
+          cssSaveButton.disabled = true;
+          cssResetButton.disabled = true;
+          cssNote.textContent = 'Server masih versi lama. Hentikan lalu jalankan ulang start.bat untuk mengaktifkan editor CSS.';
+          return;
+        }
+        cssNote.classList.add('error');
+        cssNote.textContent = error.message;
+      }
+    }
+
+    async function saveCustomCss(css, message) {
+      cssSaveButton.disabled = true;
+      cssResetButton.disabled = true;
+      cssNote.classList.remove('error');
+      cssNote.textContent = 'Menyimpan CSS...';
+      try {
+        const result = await request('/api/css', { css });
+        cssEditor.value = result.css;
+        cssNote.textContent = message;
+      } catch (error) {
+        cssNote.classList.add('error');
+        cssNote.textContent = error.message;
+      } finally {
+        cssSaveButton.disabled = false;
+        cssResetButton.disabled = false;
+      }
+    }
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       errorElement.textContent = '';
@@ -124,6 +188,14 @@
       }
     });
 
+    cssSaveButton.addEventListener('click', () => {
+      saveCustomCss(cssEditor.value, 'CSS disimpan dan diterapkan ke overlay.');
+    });
+
+    cssResetButton.addEventListener('click', () => {
+      saveCustomCss('', 'Gaya bawaan dipulihkan.');
+    });
+
     document.getElementById('copy').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(linkInput.value);
@@ -134,6 +206,7 @@
     });
 
     refresh();
+    loadCustomCss();
     setInterval(refresh, 1500);
   </script>
 </body>

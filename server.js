@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,18 @@ const overlayPort = readPort('OVERLAY_PORT', 3000);
 const controlPort = readPort('CONTROL_PORT', 3001);
 if (overlayPort === controlPort) throw new Error('Port overlay dan panel kontrol harus berbeda.');
 const username = process.argv[2];
+const customCssPath = fileURLToPath(new URL('./custom.css', import.meta.url));
+
+function loadCustomCss() {
+  try {
+    return readFileSync(customCssPath, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+let customCss = loadCustomCss();
 
 const overlayServer = http.createServer((req, res) => {
   res.writeHead(200, {
@@ -31,6 +44,9 @@ const wss = new WebSocketServer({ server: overlayServer, path: '/ws' });
 wss.on('error', (error) => {
   console.error(`Overlay gagal dijalankan pada port ${overlayPort}: ${error.message}`);
   process.exit(1);
+});
+wss.on('connection', (client) => {
+  client.send(JSON.stringify({ type: 'custom-css', css: customCss }));
 });
 let controlServer;
 let activeConnection;
@@ -204,12 +220,12 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function readJsonBody(req) {
+async function readJsonBody(req, maxBytes = 4096) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 4096) throw new RangeError('Permintaan terlalu besar.');
+    if (size > maxBytes) throw new RangeError('Permintaan terlalu besar.');
     chunks.push(chunk);
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -241,6 +257,38 @@ async function handleControlRequest(req, res) {
   }
   if (req.method === 'GET' && path === '/api/status') {
     sendJson(res, 200, getSessionStatus());
+    return;
+  }
+  if (req.method === 'GET' && path === '/api/css') {
+    sendJson(res, 200, { css: customCss });
+    return;
+  }
+  if (req.method === 'POST' && path === '/api/css') {
+    let body;
+    try {
+      body = await readJsonBody(req, 200 * 1024);
+    } catch (error) {
+      const status = error instanceof RangeError ? 413 : 400;
+      sendJson(res, status, { error: `Data CSS tidak valid: ${error.message}` });
+      return;
+    }
+    if (typeof body?.css !== 'string') {
+      sendJson(res, 400, { error: 'Isi CSS harus berupa teks.' });
+      return;
+    }
+    if (Buffer.byteLength(body.css, 'utf8') > 32 * 1024) {
+      sendJson(res, 413, { error: 'CSS terlalu besar. Batas ukuran adalah 32 KB.' });
+      return;
+    }
+    try {
+      await writeFile(customCssPath, body.css, 'utf8');
+    } catch (error) {
+      sendJson(res, 500, { error: `CSS tidak dapat disimpan: ${error.message}` });
+      return;
+    }
+    customCss = body.css;
+    broadcast({ type: 'custom-css', css: customCss });
+    sendJson(res, 200, { css: customCss });
     return;
   }
   if (req.method === 'POST' && path === '/api/start') {

@@ -80,6 +80,10 @@ try {
   foreach ($file in $requiredFiles) {
     Copy-Item -LiteralPath (Join-Path $root $file) -Destination $packageRoot
   }
+  $customCssPath = Join-Path $root 'custom.css'
+  if (Test-Path -LiteralPath $customCssPath) {
+    Copy-Item -LiteralPath $customCssPath -Destination $packageRoot
+  }
   Copy-Item -LiteralPath (Join-Path $root 'node_modules') -Destination $packageRoot -Recurse
   Copy-Item -LiteralPath $nodeExe -Destination (Join-Path $packageRoot 'node.exe')
   Copy-Item -LiteralPath $cloudflaredPath -Destination (Join-Path $packageRoot 'cloudflared.exe')
