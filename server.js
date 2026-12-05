@@ -21,6 +21,26 @@ function broadcast(obj) {
   for (const c of wss.clients) if (c.readyState === 1) c.send(msg);
 }
 
+function mapTikTokBadges(user) {
+  return (user?.badgeList ?? [])
+    .flatMap((badge) => {
+      if (!badge || badge.display === false) return [];
+      const imageUrls = [
+        ...(badge.image?.image?.urlList ?? []),
+        ...(badge.combine?.icon?.urlList ?? []),
+        ...(badge.combine?.background?.leftSideImage?.urlList ?? []),
+      ];
+      const image = imageUrls.find((url) => typeof url === 'string' && url.startsWith('https://')) ?? '';
+      const label = badge.str?.str
+        || badge.combine?.str
+        || badge.text?.pieces?.filter(Boolean).join(' ')
+        || badge.text?.defaultPattern
+        || '';
+      return image || label ? [{ image, label }] : [];
+    })
+    .slice(0, 5);
+}
+
 if (username === 'test') {
   // mode tes: kirim chat palsu tiap 2 detik, tanpa perlu LIVE
   let n = 1;
@@ -31,6 +51,7 @@ if (username === 'test') {
     broadcast({
       user: d.user?.nickname ?? d.nickname ?? d.uniqueId ?? '?',
       text: d.comment ?? d.content ?? d.text ?? '',
+      badges: mapTikTokBadges(d.user),
     });
   });
   conn.connect()

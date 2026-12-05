@@ -57,7 +57,7 @@ Saat server berhasil berjalan, terminal menampilkan alamat overlay `http://local
 5. Pindahkan dan ubah ukuran sumber di kanvas OBS sesuai kebutuhan.
 6. Untuk mengubah tampilan, edit `overlay.html`, lalu refresh sumber Browser di OBS.
 
-Latar overlay transparan. Pesan terbaru tampil di bagian kiri bawah; maksimal 12 pesan ditampilkan sekaligus. Nama pengguna diberi warna merah muda.
+Latar overlay transparan. Pesan terbaru tampil di bagian kiri bawah; maksimal 12 pesan ditampilkan sekaligus. Nama pengguna diberi warna merah muda. Badge asli yang dikirim TikTok pada data chat ditampilkan di samping nama (maksimal 5 per pengguna); badge hanya muncul jika tersedia di event tersebut.
 
 ## Cara kerjanya
 

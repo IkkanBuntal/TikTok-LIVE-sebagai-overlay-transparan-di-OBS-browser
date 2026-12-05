@@ -9,21 +9,50 @@
          border-radius: 14px; font-size: 22px; width: fit-content;
          max-width: 100%; animation: pop .25s ease-out; }
   .user { color: #ff4d8d; font-weight: 700; margin-right: 6px; }
+  .badges { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px;
+            vertical-align: middle; }
+  .badge img { display: block; height: 18px; max-width: 72px; object-fit: contain; }
+  .badge-label { background: rgba(255,255,255,.16); border-radius: 5px;
+                 font-size: 12px; line-height: 18px; padding: 0 5px; }
   @keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.95); }
                    to   { opacity: 1; transform: none; } }
 </style>
 <div id="chat"></div>
 <script>
   const chat = document.getElementById("chat");
+  function makeBadges(badges) {
+    if (!Array.isArray(badges)) return null;
+    const container = document.createElement("span");
+    container.className = "badges";
+    for (const data of badges) {
+      if (!data || (!data.image && !data.label)) continue;
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      if (data.image) {
+        const img = document.createElement("img");
+        img.src = data.image;
+        img.alt = data.label || "TikTok badge";
+        badge.appendChild(img);
+      } else {
+        badge.classList.add("badge-label");
+        badge.textContent = data.label;
+      }
+      container.appendChild(badge);
+    }
+    return container.childElementCount ? container : null;
+  }
   function connect() {
     const ws = new WebSocket("ws://localhost:3000/ws");
     ws.onmessage = (e) => {
-      const { user, text } = JSON.parse(e.data);
+      const { user, text, badges } = JSON.parse(e.data);
       const div = document.createElement("div");
       div.className = "msg";
       const u = document.createElement("span");
       u.className = "user"; u.textContent = user;
-      div.append(u, document.createTextNode(text));
+      div.append(u);
+      const badgeList = makeBadges(badges);
+      if (badgeList) div.append(badgeList);
+      div.append(document.createTextNode(text));
       chat.appendChild(div);
       while (chat.children.length > 12) chat.firstChild.remove();
     };
