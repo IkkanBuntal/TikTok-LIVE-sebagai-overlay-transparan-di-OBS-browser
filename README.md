@@ -42,9 +42,9 @@ Jika port `3000` atau `3001` sedang dipakai aplikasi lain, hentikan aplikasi itu
 Di panel kontrol, tulis aturan CSS pada bagian **Kustomisasi CSS overlay**, lalu tekan **Simpan CSS**. Perubahannya langsung diterapkan pada overlay yang sedang terbuka, termasuk sumber overlay di TikTok LIVE Studio. Buka **Selector yang didukung dan contoh CSS** untuk melihat contoh yang bisa dimasukkan ke editor.
 
 ```css
-.msg { background: rgba(0, 0, 0, .75); border-radius: 8px; }
-.user { color: #ffd166; }
-#chat { left: 30px; bottom: 30px; }
+.msg { background: #fdf8e2; color: #5c4632; border-radius: 12px; }
+.user { color: #8b5e3c; }
+#chat { gap: 10px; }
 ```
 
 Selector overlay yang tersedia: `.msg` (kartu dan teks pesan), `.user` (nama pengguna), `#chat` (posisi/jarak), `.badges`, `.badge`, dan `.badge-label` (badge TikTok). CSS dari template YouTube/alert lain mungkin memakai elemen atau selector yang tidak ada di proyek ini, misalnya `yt-live-chat-text-message-renderer`, `.hl-c-cont`, `.name`, atau `.message`; aturan itu tidak akan berpengaruh. Contoh bawaan di panel mengadaptasi gaya bubble teddy ke selector overlay ini. Warna khusus owner/moderator/member dan alert donasi/gift belum didukung.

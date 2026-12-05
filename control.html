@@ -92,7 +92,7 @@
             <li><code>#chat</code>: posisi dan jarak antar pesan.</li>
             <li><code>.badges</code>, <code>.badge</code>, <code>.badge-label</code>: badge TikTok.</li>
           </ul>
-          <p>Contoh dari template YouTube memakai elemen seperti <code>yt-live-chat-text-message-renderer</code>, <code>#author-name</code>, dan <code>#message</code>; overlay ini memakai <code>.msg</code> dan <code>.user</code>. Aturan khusus role seperti <code>[author-type="owner"]</code> juga belum tersedia. Overlay ini menampilkan chat, bukan alert donasi/gift. Font dari <code>@import</code> memerlukan koneksi internet.</p>
+          <p>CSS dari template YouTube memakai selector berbeda, misalnya <code>#author-name</code>. Di sini gunakan <code>.msg</code> untuk pesan, <code>.user</code> untuk nama, dan <code>#chat</code> untuk jarak. Coba contoh singkat ini:</p>
           <pre><code id="css-example"></code></pre>
           <button id="css-use-example" type="button">Gunakan contoh ini</button>
           <p class="hint">Tombol ini mengisi editor saja. Periksa atau ubah kodenya, lalu tekan Simpan CSS.</p>
@@ -122,50 +122,18 @@
     const cssResetButton = document.getElementById('css-reset');
     const cssExampleButton = document.getElementById('css-use-example');
     const cssNote = document.getElementById('css-note');
-    const cssExample = `html, body {
-  overflow: hidden;
-  background: transparent !important;
-  font-family: "Segoe UI", sans-serif;
-}
-
-#chat {
-  bottom: 10px;
-  left: 10px;
-  right: 10px;
-  gap: 0;
-}
-
-.msg {
-  box-sizing: border-box;
-  width: fit-content;
-  max-width: 100%;
-  margin-bottom: 14px;
-  padding: 12px 16px;
-  background: #fdf8e2 !important;
-  border: 3px solid #c9a27c !important;
-  border-radius: 18px;
-  box-shadow: 0 6px 0 rgba(0, 0, 0, .15);
+    const cssExample = `.msg {
+  background: #fdf8e2;
   color: #5c4632;
-  font-size: 22px;
-  line-height: 1.4;
-  animation: teddyFade .35s ease;
+  border-radius: 12px;
 }
 
 .user {
-  color: #8b5e3c !important;
-  font-size: 19px;
-  font-weight: bold;
-}
-
-.user::after {
-  content: " :";
   color: #8b5e3c;
-  margin-left: 3px;
 }
 
-@keyframes teddyFade {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+#chat {
+  gap: 10px;
 }`;
 
     async function request(path, body) {
