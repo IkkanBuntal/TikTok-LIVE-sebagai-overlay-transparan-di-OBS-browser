@@ -39,13 +39,15 @@ Jika port `3000` atau `3001` sedang dipakai aplikasi lain, hentikan aplikasi itu
 
 ## Kustomisasi CSS lewat panel
 
-Di panel kontrol, tulis aturan CSS pada bagian **Kustomisasi CSS overlay**, lalu tekan **Simpan CSS**. Perubahannya langsung diterapkan pada overlay yang sedang terbuka, termasuk sumber overlay di TikTok LIVE Studio. Contoh:
+Di panel kontrol, tulis aturan CSS pada bagian **Kustomisasi CSS overlay**, lalu tekan **Simpan CSS**. Perubahannya langsung diterapkan pada overlay yang sedang terbuka, termasuk sumber overlay di TikTok LIVE Studio. Buka **Selector yang didukung dan contoh CSS** untuk melihat contoh yang bisa dimasukkan ke editor.
 
 ```css
 .msg { background: rgba(0, 0, 0, .75); border-radius: 8px; }
 .user { color: #ffd166; }
 #chat { left: 30px; bottom: 30px; }
 ```
+
+Selector overlay yang tersedia: `.msg` (kartu dan teks pesan), `.user` (nama pengguna), `#chat` (posisi/jarak), `.badges`, `.badge`, dan `.badge-label` (badge TikTok). CSS dari template alert lain mungkin memakai selector yang tidak ada di proyek ini, misalnya `.hl-c-cont`, `.name`, atau `.message`; aturan itu tidak akan berpengaruh. Overlay saat ini menampilkan chat, bukan alert donasi/gift.
 
 CSS kustom tersimpan pada `custom.css` di folder aplikasi dan tetap berlaku setelah aplikasi dimulai ulang. Tekan **Reset ke bawaan** untuk menghapus aturan kustom. CSS ini tidak dimasukkan ke Git; saat membuat ZIP portable, aturan lokal akan ikut disertakan jika file `custom.css` tersedia.
 

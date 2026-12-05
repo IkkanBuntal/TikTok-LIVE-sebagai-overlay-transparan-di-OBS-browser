@@ -19,6 +19,14 @@
     textarea { box-sizing: border-box; width: 100%; min-height: 190px; resize: vertical;
                padding: 12px; border: 1px solid #485266; border-radius: 8px;
                background: #11151d; color: #fff; font: 13px/1.5 Consolas, monospace; }
+    .css-help { margin-top: 12px; border: 1px solid #3a4558; border-radius: 8px; }
+    .css-help summary { padding: 12px; color: #8fd7ff; cursor: pointer; font-weight: 600; }
+    .css-help-content { padding: 0 12px 12px; }
+    .css-help-content ul { padding-left: 22px; color: #b8c0ce; line-height: 1.6; }
+    .css-help-content pre { max-height: 300px; overflow: auto; padding: 12px;
+                            border-radius: 8px; background: #11151d; white-space: pre; }
+    .css-help-content code { font: 12px/1.5 Consolas, monospace; }
+    #css-use-example { background: #3a4558; }
     .buttons { display: flex; gap: 10px; margin-top: 14px; }
     button { padding: 11px 16px; border: 0; border-radius: 8px; color: white;
              font: inherit; font-weight: 600; cursor: pointer; }
@@ -74,6 +82,22 @@
         <button id="css-reset" type="button">Reset ke bawaan</button>
       </div>
       <p id="css-note" role="status" aria-live="polite"></p>
+      <details class="css-help">
+        <summary>Selector yang didukung dan contoh CSS</summary>
+        <div class="css-help-content">
+          <p>Editor ini menerima CSS saja—bukan HTML atau JavaScript. Gunakan selector yang memang ada di overlay:</p>
+          <ul>
+            <li><code>.msg</code>: kartu dan teks setiap pesan.</li>
+            <li><code>.user</code>: nama pengguna.</li>
+            <li><code>#chat</code>: posisi dan jarak antar pesan.</li>
+            <li><code>.badges</code>, <code>.badge</code>, <code>.badge-label</code>: badge TikTok.</li>
+          </ul>
+          <p>Contoh dari template alert lain memakai class seperti <code>.hl-c-cont</code>, <code>.name</code>, <code>.message</code>, dan <code>.hasDonation</code>. Elemen itu tidak ada di overlay ini, jadi aturannya tidak berpengaruh. Overlay ini saat ini menampilkan chat, bukan alert donasi/gift. Label NEW CHAT dan TIKTOK pada contoh di bawah akan tampil di setiap kartu pesan. Font dari <code>@import</code> memerlukan koneksi internet.</p>
+          <pre><code id="css-example"></code></pre>
+          <button id="css-use-example" type="button">Gunakan contoh ini</button>
+          <p class="hint">Tombol ini mengisi editor saja. Periksa atau ubah kodenya, lalu tekan Simpan CSS.</p>
+        </div>
+      </details>
     </section>
 
     <section id="link-section" hidden>
@@ -96,7 +120,75 @@
     const cssEditor = document.getElementById('css-editor');
     const cssSaveButton = document.getElementById('css-save');
     const cssResetButton = document.getElementById('css-reset');
+    const cssExampleButton = document.getElementById('css-use-example');
     const cssNote = document.getElementById('css-note');
+    const cssExample = `html, body {
+  background: transparent !important;
+  font-family: "Segoe UI", sans-serif;
+}
+
+#chat {
+  left: 12px;
+  right: 12px;
+  bottom: 20px;
+  gap: 28px;
+}
+
+.msg {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 14px;
+  padding: 22px 20px 16px;
+  background: #fafaf7;
+  border-left: 6px solid #3ecf8e;
+  border-radius: 3px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
+  color: #4a4f5c;
+  font-size: 18px;
+  line-height: 1.3;
+  animation: none;
+}
+
+.msg::before {
+  content: "NEW CHAT";
+  position: absolute;
+  top: -16px;
+  left: 22px;
+  padding: 6px 14px;
+  background: #fafaf7;
+  border: 1px solid #1c2233;
+  border-radius: 999px;
+  color: #1c2233;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.msg::after {
+  content: "TIKTOK";
+  position: absolute;
+  top: -16px;
+  right: -4px;
+  padding: 7px 16px;
+  background: #fe2c55;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.user {
+  color: #3f6a8f !important;
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.badges {
+  display: none;
+}`;
 
     async function request(path, body) {
       const response = await fetch(path, {
@@ -143,6 +235,7 @@
           cssEditor.disabled = true;
           cssSaveButton.disabled = true;
           cssResetButton.disabled = true;
+          cssExampleButton.disabled = true;
           cssNote.textContent = 'Server masih versi lama. Hentikan lalu jalankan ulang start.bat untuk mengaktifkan editor CSS.';
           return;
         }
@@ -194,6 +287,14 @@
 
     cssResetButton.addEventListener('click', () => {
       saveCustomCss('', 'Gaya bawaan dipulihkan.');
+    });
+
+    document.getElementById('css-example').textContent = cssExample;
+    cssExampleButton.addEventListener('click', () => {
+      cssEditor.value = cssExample;
+      cssNote.classList.remove('error');
+      cssNote.textContent = 'Contoh dimasukkan ke editor; tekan Simpan CSS untuk menerapkannya.';
+      cssEditor.focus();
     });
 
     document.getElementById('copy').addEventListener('click', async () => {
