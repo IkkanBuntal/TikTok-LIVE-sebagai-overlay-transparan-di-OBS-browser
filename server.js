@@ -2,6 +2,7 @@ import http from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 
@@ -89,7 +90,9 @@ function getCloudflaredPath() {
   const configuredPath = process.env.CLOUDFLARED_PATH;
   const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
   const installedPath = join(programFilesX86, 'cloudflared', 'cloudflared.exe');
+  const bundledPath = fileURLToPath(new URL('./cloudflared.exe', import.meta.url));
   if (configuredPath && existsSync(configuredPath)) return configuredPath;
+  if (existsSync(bundledPath)) return bundledPath;
   if (existsSync(installedPath)) return installedPath;
   return 'cloudflared';
 }

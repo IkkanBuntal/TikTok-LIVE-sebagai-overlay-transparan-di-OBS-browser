@@ -11,7 +11,7 @@ Aplikasi Node.js sederhana untuk menampilkan chat TikTok LIVE sebagai overlay tr
 
 ## Instalasi dan cara pakai cepat (Windows)
 
-Launcher ini membuka panel kontrol lokal di browser; ini belum berupa file `.exe` mandiri. Instalasi Node.js dan Cloudflare Tunnel cukup dilakukan satu kali.
+Launcher ini membuka panel kontrol lokal di browser. Untuk versi portable tanpa instalasi, lihat bagian **Membuat ZIP portable Windows** di bawah.
 
 1. Pasang [Node.js versi LTS](https://nodejs.org/) jika belum ada.
 2. Unduh ZIP proyek dari GitHub dan ekstrak, atau clone repo ini. Buka folder proyek.
@@ -36,6 +36,20 @@ Launcher ini membuka panel kontrol lokal di browser; ini belum berupa file `.exe
 Jika `cloudflared` dipasang di lokasi lain, atur variabel lingkungan `CLOUDFLARED_PATH` ke lokasi file executable-nya. Jika tombol Mulai menampilkan error `spawn cloudflared ENOENT`, pasang Cloudflare Tunnel atau atur variabel tersebut.
 
 Jika port `3000` atau `3001` sedang dipakai aplikasi lain, hentikan aplikasi itu terlebih dahulu. Atau, tentukan port lain saat menjalankan aplikasi, misalnya di PowerShell: `$env:OVERLAY_PORT=3100; $env:CONTROL_PORT=3101; npm start`.
+
+## Menggunakan ZIP portable di laptop lain
+
+ZIP portable Windows x64 berisi runtime Node.js, dependensi, dan `cloudflared.exe`. Di laptop tujuan, ekstrak ZIP lalu klik dua kali `start.bat`; Node.js dan Cloudflare Tunnel tidak perlu dipasang terpisah. Laptop tetap perlu Windows 64-bit dan koneksi internet. Link Quick Tunnel baru dibuat setiap sesi dan bersifat publik/sementara.
+
+## Membuat ZIP portable Windows
+
+Di komputer pembuat, pastikan Node.js/npm dan Cloudflare Tunnel sudah terpasang, lalu jalankan:
+
+```powershell
+npm run portable:win
+```
+
+File `dist\TikTokChatOverlay-Windows-x64.zip` akan dibuat. ZIP ini menyertakan lisensi runtime dan tunnel di folder `licenses`, serta mempertahankan file lisensi dependensi di `node_modules`.
 
 ## Menjalankan overlay
 
