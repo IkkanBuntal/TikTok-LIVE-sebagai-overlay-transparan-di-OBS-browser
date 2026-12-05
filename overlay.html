@@ -42,7 +42,8 @@
     return container.childElementCount ? container : null;
   }
   function connect() {
-    const ws = new WebSocket("ws://localhost:3000/ws");
+    const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${protocol}//${location.host}/ws`);
     ws.onmessage = (e) => {
       const { user, text, badges } = JSON.parse(e.data);
       const div = document.createElement("div");

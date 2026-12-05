@@ -59,12 +59,24 @@ Saat server berhasil berjalan, terminal menampilkan alamat overlay `http://local
 
 Latar overlay transparan. Pesan terbaru tampil di bagian kiri bawah; maksimal 12 pesan ditampilkan sekaligus. Nama pengguna diberi warna merah muda. Badge asli yang dikirim TikTok pada data chat ditampilkan di samping nama (maksimal 5 per pengguna); badge hanya muncul jika tersedia di event tersebut.
 
+## Memasang di TikTok LIVE Studio
+
+TikTok LIVE Studio dapat menolak alamat lokal seperti `localhost` atau `127.0.0.1`. Untuk mencobanya, jalankan server LIVE, lalu di terminal kedua buat URL HTTPS sementara dengan Cloudflare Tunnel:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:3000
+```
+
+Masukkan URL `https://...trycloudflare.com` yang muncul di terminal sebagai sumber **Link** di TikTok LIVE Studio. Biarkan server dan tunnel tetap berjalan selama LIVE; hentikan tunnel dengan `Ctrl+C` setelah selesai.
+
+URL tunnel bersifat publik. Siapa pun yang memilikinya dapat melihat overlay dan chat yang ditampilkan, jadi jangan bagikan URL dan jangan biarkan tunnel berjalan saat tidak digunakan.
+
 ## Cara kerjanya
 
 - `server.js` menyajikan halaman overlay pada port `3000` dan membuka koneksi WebSocket pada endpoint `/ws`.
 - Dalam mode LIVE, `tiktok-live-connector` menerima event chat dari LIVE dan meneruskannya ke overlay.
 - Dalam mode `test`, server mengirim chat contoh setiap dua detik tanpa perlu membuka LIVE.
-- `overlay.html` menerima pesan dan menampilkannya tanpa memuat ulang halaman.
+- `overlay.html` menerima pesan dan badge TikTok, lalu menampilkannya tanpa memuat ulang halaman.
 
 ## Catatan
 
