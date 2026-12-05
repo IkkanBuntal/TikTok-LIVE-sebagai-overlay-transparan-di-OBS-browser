@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,9 @@ const controlPort = readPort('CONTROL_PORT', 3001);
 if (overlayPort === controlPort) throw new Error('Port overlay dan panel kontrol harus berbeda.');
 const username = process.argv[2];
 const customCssPath = fileURLToPath(new URL('./custom.css', import.meta.url));
+const decorationDirectory = fileURLToPath(new URL('./assets/', import.meta.url));
+const decorationImagePath = join(decorationDirectory, 'decoration.png');
+const maxDecorationBytes = 2 * 1024 * 1024;
 
 function loadCustomCss() {
   try {
@@ -32,7 +35,28 @@ function loadCustomCss() {
 
 let customCss = loadCustomCss();
 
-const overlayServer = http.createServer((req, res) => {
+const overlayServer = http.createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url?.split('?')[0] === '/assets/decoration.png') {
+    try {
+      const image = await readFile(decorationImagePath);
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(image);
+    } catch (error) {
+      const status = error.code === 'ENOENT' ? 404 : 500;
+      if (status === 500) console.error(`Aset dekorasi gagal dibaca: ${error.message}`);
+      res.writeHead(status, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(status === 404 ? 'Aset dekorasi belum diunggah.' : 'Aset dekorasi gagal dibaca.');
+    }
+    return;
+  }
   res.writeHead(200, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -289,6 +313,59 @@ async function handleControlRequest(req, res) {
     customCss = body.css;
     broadcast({ type: 'custom-css', css: customCss });
     sendJson(res, 200, { css: customCss });
+    return;
+  }
+  if (req.method === 'GET' && path === '/api/assets/decoration') {
+    sendJson(res, 200, {
+      exists: existsSync(decorationImagePath),
+      url: '/assets/decoration.png',
+    });
+    return;
+  }
+  if (req.method === 'POST' && path === '/api/assets/decoration') {
+    let body;
+    try {
+      body = await readJsonBody(req, 3 * 1024 * 1024);
+    } catch (error) {
+      const status = error instanceof RangeError ? 413 : 400;
+      sendJson(res, status, { error: `Data gambar tidak valid: ${error.message}` });
+      return;
+    }
+    const dataUrlMatch = typeof body?.dataUrl === 'string'
+      ? body.dataUrl.match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/)
+      : null;
+    if (!dataUrlMatch) {
+      sendJson(res, 400, { error: 'Pilih file PNG yang valid.' });
+      return;
+    }
+    const image = Buffer.from(dataUrlMatch[1], 'base64');
+    const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    if (image.toString('base64') !== dataUrlMatch[1]
+      || image.length < 24
+      || !image.subarray(0, 8).equals(pngSignature)
+      || image.toString('ascii', 12, 16) !== 'IHDR') {
+      sendJson(res, 400, { error: 'File bukan gambar PNG yang valid.' });
+      return;
+    }
+    const width = image.readUInt32BE(16);
+    const height = image.readUInt32BE(20);
+    if (image.length > maxDecorationBytes) {
+      sendJson(res, 413, { error: 'Ukuran gambar melebihi batas 2 MB.' });
+      return;
+    }
+    if (!width || !height || width > 4096 || height > 4096 || width * height > 16_777_216) {
+      sendJson(res, 400, { error: 'Ukuran gambar maksimal 4096 × 4096 piksel.' });
+      return;
+    }
+    try {
+      await mkdir(decorationDirectory, { recursive: true });
+      await writeFile(decorationImagePath, image);
+    } catch (error) {
+      sendJson(res, 500, { error: `Gambar tidak dapat disimpan: ${error.message}` });
+      return;
+    }
+    broadcast({ type: 'custom-css', css: customCss });
+    sendJson(res, 200, { url: '/assets/decoration.png' });
     return;
   }
   if (req.method === 'POST' && path === '/api/start') {

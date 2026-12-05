@@ -84,6 +84,10 @@ try {
   if (Test-Path -LiteralPath $customCssPath) {
     Copy-Item -LiteralPath $customCssPath -Destination $packageRoot
   }
+  $assetsPath = Join-Path $root 'assets'
+  if (Test-Path -LiteralPath $assetsPath -PathType Container) {
+    Copy-Item -LiteralPath $assetsPath -Destination $packageRoot -Recurse
+  }
   Copy-Item -LiteralPath (Join-Path $root 'node_modules') -Destination $packageRoot -Recurse
   Copy-Item -LiteralPath $nodeExe -Destination (Join-Path $packageRoot 'node.exe')
   Copy-Item -LiteralPath $cloudflaredPath -Destination (Join-Path $packageRoot 'cloudflared.exe')

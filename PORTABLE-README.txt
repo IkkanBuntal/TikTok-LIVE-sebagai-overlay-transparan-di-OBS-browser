@@ -6,6 +6,7 @@ Overlay Chat TikTok LIVE - Portable Windows x64
    Masukkan "test" untuk mencoba overlay tanpa LIVE.
 4. Gunakan bagian Kustomisasi CSS overlay untuk mengubah tampilan chat.
    Tekan Simpan CSS; perubahan langsung terlihat pada overlay.
+   Di panduan CSS, unggah PNG dekorasi milik sendiri jika diperlukan.
 5. Tunggu status Tunnel menjadi "ready", lalu salin link HTTPS ke sumber
    Link di TikTok LIVE Studio.
 6. Untuk OBS, tambahkan sumber Browser dengan alamat http://127.0.0.1:3000.
@@ -15,6 +16,7 @@ Paket ini menyertakan Node.js dan Cloudflare Tunnel; instalasi terpisah tidak
 diperlukan. Koneksi internet tetap diperlukan. Link Quick Tunnel bersifat
 publik dan sementara, serta berubah tiap sesi. Jangan bagikan link tersebut.
 CSS kustom disimpan pada custom.css di folder aplikasi.
+Aset PNG dekorasi disimpan pada folder assets di folder aplikasi.
 
 Jika muncul pesan bahwa port sudah digunakan, hentikan aplikasi lain yang
 memakai port 3000 atau 3001 sebelum menjalankan paket ini.

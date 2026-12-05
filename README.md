@@ -47,7 +47,7 @@ Di panel kontrol, tulis aturan CSS pada bagian **Kustomisasi CSS overlay**, lalu
 #chat { gap: 10px; }
 ```
 
-Selector overlay yang tersedia: `.msg` (kartu dan teks pesan), `.user` (nama pengguna), `#chat` (posisi/jarak), `.badges`, `.badge`, dan `.badge-label` (badge TikTok). Elemen dekoratif dapat dibuat dengan `::before`/`::after`, dan animasi dengan `@keyframes`. Panel menyediakan contoh sederhana serta contoh bunga emoji bergerak. Untuk memakai gambar bunga PNG/SVG, file gambar harus dapat diakses overlay; fitur unggah gambar belum tersedia.
+Selector overlay yang tersedia: `.msg` (kartu dan teks pesan), `.user` (nama pengguna), `#chat` (posisi/jarak), `.badges`, `.badge`, dan `.badge-label` (badge TikTok). Elemen dekoratif dapat dibuat dengan `::before`/`::after`, dan animasi dengan `@keyframes`. Panel menyediakan contoh sederhana, contoh bunga emoji bergerak, serta unggah gambar PNG transparan (maksimal 2 MB). Setelah mengunggah, contoh CSS di panel memakai `/assets/decoration.png`. File aset disimpan lokal di folder `assets` dan akan ikut dimasukkan ke ZIP portable jika tersedia. Link tunnel bersifat publik; jangan unggah gambar pribadi.
 
 CSS kustom tersimpan pada `custom.css` di folder aplikasi dan tetap berlaku setelah aplikasi dimulai ulang. Tekan **Reset ke bawaan** untuk menghapus aturan kustom. CSS ini tidak dimasukkan ke Git; saat membuat ZIP portable, aturan lokal akan ikut disertakan jika file `custom.css` tersedia.
 

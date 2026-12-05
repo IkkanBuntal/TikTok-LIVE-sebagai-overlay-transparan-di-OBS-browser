@@ -45,6 +45,9 @@
     #copy-note { min-height: 1.5em; color: #9de0b0; }
     #css-note { min-height: 1.5em; color: #9de0b0; }
     #css-note.error { color: #ff8296; }
+    #decoration-note { min-height: 1.5em; color: #9de0b0; }
+    #decoration-note.error { color: #ff8296; }
+    #decoration-upload, #css-add-decoration { background: #3a4558; }
     .hint { margin-bottom: 0; font-size: 14px; }
   </style>
 </head>
@@ -104,6 +107,20 @@
               <button id="css-use-flower-example" type="button">Gunakan contoh bunga</button>
             </div>
           </details>
+          <details class="css-help">
+            <summary>Unggah gambar PNG milik saya</summary>
+            <div class="css-help-content">
+              <p>Pilih PNG transparan maksimal 2 MB. Gambar disimpan di komputer ini dan dapat terlihat oleh siapa pun yang memiliki link overlay publik.</p>
+              <label for="decoration-file">Gambar dekorasi</label>
+              <input id="decoration-file" type="file" accept="image/png">
+              <div class="buttons">
+                <button id="decoration-upload" type="button">Unggah PNG</button>
+                <button id="css-add-decoration" type="button">Tambahkan CSS gambar</button>
+              </div>
+              <p id="decoration-note" role="status" aria-live="polite"></p>
+              <pre><code id="css-decoration-example"></code></pre>
+            </div>
+          </details>
         </div>
       </details>
     </section>
@@ -131,6 +148,10 @@
     const cssExampleButton = document.getElementById('css-use-example');
     const cssFlowerExampleButton = document.getElementById('css-use-flower-example');
     const cssNote = document.getElementById('css-note');
+    const decorationFileInput = document.getElementById('decoration-file');
+    const decorationUploadButton = document.getElementById('decoration-upload');
+    const cssAddDecorationButton = document.getElementById('css-add-decoration');
+    const decorationNote = document.getElementById('decoration-note');
     const cssExample = `.msg {
   background: #fdf8e2;
   color: #5c4632;
@@ -170,6 +191,24 @@
 }
 
 @keyframes flower-sway {
+  50% { transform: rotate(12deg) translateY(-3px); }
+}`;
+    const cssDecorationExample = `.msg {
+  position: relative;
+}
+
+.msg::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -8px;
+  width: 40px;
+  height: 40px;
+  background: url("/assets/decoration.png") center / contain no-repeat;
+  animation: decoration-sway 2s ease-in-out infinite;
+}
+
+@keyframes decoration-sway {
   50% { transform: rotate(12deg) translateY(-3px); }
 }`;
 
@@ -226,6 +265,37 @@
         cssNote.classList.add('error');
         cssNote.textContent = error.message;
       }
+    }
+
+    async function loadDecorationSupport() {
+      try {
+        const result = await request('/api/assets/decoration');
+        decorationNote.textContent = result.exists
+          ? 'Gambar PNG sudah tersedia. Tambahkan CSS gambar jika belum ada.'
+          : 'Belum ada PNG. Pilih file lalu tekan Unggah PNG.';
+      } catch (error) {
+        if (error.status === 404) {
+          decorationFileInput.disabled = true;
+          decorationUploadButton.disabled = true;
+          cssAddDecorationButton.disabled = true;
+          decorationNote.textContent = 'Server belum mendukung aset gambar. Tutup lalu jalankan ulang start.bat.';
+          return;
+        }
+        decorationNote.classList.add('error');
+        decorationNote.textContent = error.message;
+      }
+    }
+
+    function readImageAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') resolve(reader.result);
+          else reject(new Error('File PNG tidak dapat dibaca.'));
+        };
+        reader.onerror = () => reject(reader.error || new Error('File PNG tidak dapat dibaca.'));
+        reader.readAsDataURL(file);
+      });
     }
 
     async function saveCustomCss(css, message) {
@@ -288,6 +358,52 @@
       cssEditor.focus();
     });
 
+    document.getElementById('css-decoration-example').textContent = cssDecorationExample;
+    cssAddDecorationButton.addEventListener('click', () => {
+      const currentCss = cssEditor.value.trim();
+      if (currentCss.includes('/assets/decoration.png')) {
+        decorationNote.textContent = 'CSS gambar sudah ada di editor.';
+        return;
+      }
+      cssEditor.value = currentCss
+        ? `${currentCss}\n\n${cssDecorationExample}`
+        : cssDecorationExample;
+      decorationNote.textContent = 'CSS gambar ditambahkan ke editor. Tekan Simpan CSS.';
+      cssEditor.focus();
+    });
+
+    decorationUploadButton.addEventListener('click', async () => {
+      const file = decorationFileInput.files?.[0];
+      decorationNote.classList.remove('error');
+      if (!file) {
+        decorationNote.classList.add('error');
+        decorationNote.textContent = 'Pilih file PNG terlebih dahulu.';
+        return;
+      }
+      if (file.type !== 'image/png') {
+        decorationNote.classList.add('error');
+        decorationNote.textContent = 'File harus berformat PNG.';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        decorationNote.classList.add('error');
+        decorationNote.textContent = 'Ukuran gambar maksimal 2 MB.';
+        return;
+      }
+      decorationUploadButton.disabled = true;
+      decorationNote.textContent = 'Mengunggah PNG...';
+      try {
+        const dataUrl = await readImageAsDataUrl(file);
+        await request('/api/assets/decoration', { dataUrl });
+        decorationNote.textContent = 'PNG tersimpan. Sekarang tambahkan CSS gambar dan tekan Simpan CSS.';
+      } catch (error) {
+        decorationNote.classList.add('error');
+        decorationNote.textContent = error.message;
+      } finally {
+        decorationUploadButton.disabled = false;
+      }
+    });
+
     document.getElementById('copy').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(linkInput.value);
@@ -299,6 +415,7 @@
 
     refresh();
     loadCustomCss();
+    loadDecorationSupport();
     setInterval(refresh, 1500);
   </script>
 </body>
