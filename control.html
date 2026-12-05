@@ -92,7 +92,7 @@
             <li><code>#chat</code>: posisi dan jarak antar pesan.</li>
             <li><code>.badges</code>, <code>.badge</code>, <code>.badge-label</code>: badge TikTok.</li>
           </ul>
-          <p>Contoh dari template alert lain memakai class seperti <code>.hl-c-cont</code>, <code>.name</code>, <code>.message</code>, dan <code>.hasDonation</code>. Elemen itu tidak ada di overlay ini, jadi aturannya tidak berpengaruh. Overlay ini saat ini menampilkan chat, bukan alert donasi/gift. Label NEW CHAT dan TIKTOK pada contoh di bawah akan tampil di setiap kartu pesan. Font dari <code>@import</code> memerlukan koneksi internet.</p>
+          <p>Contoh dari template YouTube memakai elemen seperti <code>yt-live-chat-text-message-renderer</code>, <code>#author-name</code>, dan <code>#message</code>; overlay ini memakai <code>.msg</code> dan <code>.user</code>. Aturan khusus role seperti <code>[author-type="owner"]</code> juga belum tersedia. Overlay ini menampilkan chat, bukan alert donasi/gift. Font dari <code>@import</code> memerlukan koneksi internet.</p>
           <pre><code id="css-example"></code></pre>
           <button id="css-use-example" type="button">Gunakan contoh ini</button>
           <p class="hint">Tombol ini mengisi editor saja. Periksa atau ubah kodenya, lalu tekan Simpan CSS.</p>
@@ -123,71 +123,49 @@
     const cssExampleButton = document.getElementById('css-use-example');
     const cssNote = document.getElementById('css-note');
     const cssExample = `html, body {
+  overflow: hidden;
   background: transparent !important;
   font-family: "Segoe UI", sans-serif;
 }
 
 #chat {
-  left: 12px;
-  right: 12px;
-  bottom: 20px;
-  gap: 28px;
+  bottom: 10px;
+  left: 10px;
+  right: 10px;
+  gap: 0;
 }
 
 .msg {
-  position: relative;
   box-sizing: border-box;
-  width: 100%;
+  width: fit-content;
   max-width: 100%;
-  margin-top: 14px;
-  padding: 22px 20px 16px;
-  background: #fafaf7;
-  border-left: 6px solid #3ecf8e;
-  border-radius: 3px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
-  color: #4a4f5c;
-  font-size: 18px;
-  line-height: 1.3;
-  animation: none;
-}
-
-.msg::before {
-  content: "NEW CHAT";
-  position: absolute;
-  top: -16px;
-  left: 22px;
-  padding: 6px 14px;
-  background: #fafaf7;
-  border: 1px solid #1c2233;
-  border-radius: 999px;
-  color: #1c2233;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: .12em;
-}
-
-.msg::after {
-  content: "TIKTOK";
-  position: absolute;
-  top: -16px;
-  right: -4px;
-  padding: 7px 16px;
-  background: #fe2c55;
-  border-radius: 999px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: .08em;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  background: #fdf8e2 !important;
+  border: 3px solid #c9a27c !important;
+  border-radius: 18px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, .15);
+  color: #5c4632;
+  font-size: 22px;
+  line-height: 1.4;
+  animation: teddyFade .35s ease;
 }
 
 .user {
-  color: #3f6a8f !important;
-  font-size: 30px;
-  font-weight: 800;
+  color: #8b5e3c !important;
+  font-size: 19px;
+  font-weight: bold;
 }
 
-.badges {
-  display: none;
+.user::after {
+  content: " :";
+  color: #8b5e3c;
+  margin-left: 3px;
+}
+
+@keyframes teddyFade {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }`;
 
     async function request(path, body) {
