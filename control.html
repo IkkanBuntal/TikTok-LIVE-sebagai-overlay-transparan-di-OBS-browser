@@ -92,10 +92,18 @@
             <li><code>#chat</code>: posisi dan jarak antar pesan.</li>
             <li><code>.badges</code>, <code>.badge</code>, <code>.badge-label</code>: badge TikTok.</li>
           </ul>
-          <p>CSS dari template YouTube memakai selector berbeda, misalnya <code>#author-name</code>. Di sini gunakan <code>.msg</code> untuk pesan, <code>.user</code> untuk nama, dan <code>#chat</code> untuk jarak. Coba contoh singkat ini:</p>
+          <p>Gunakan <code>.msg</code> untuk pesan, <code>.user</code> untuk nama, dan <code>#chat</code> untuk jarak. Hiasan bisa dibuat dengan <code>::before</code>/<code>::after</code>; animasi bisa dibuat dengan <code>@keyframes</code>.</p>
           <pre><code id="css-example"></code></pre>
           <button id="css-use-example" type="button">Gunakan contoh ini</button>
           <p class="hint">Tombol ini mengisi editor saja. Periksa atau ubah kodenya, lalu tekan Simpan CSS.</p>
+          <details class="css-help">
+            <summary>Contoh bunga di sisi chat + animasi</summary>
+            <div class="css-help-content">
+              <p>Contoh ini memakai emoji sebagai hiasan di luar kartu. Klik tombol untuk memasukkannya ke editor, lalu tekan Simpan CSS.</p>
+              <pre><code id="css-flower-example"></code></pre>
+              <button id="css-use-flower-example" type="button">Gunakan contoh bunga</button>
+            </div>
+          </details>
         </div>
       </details>
     </section>
@@ -121,6 +129,7 @@
     const cssSaveButton = document.getElementById('css-save');
     const cssResetButton = document.getElementById('css-reset');
     const cssExampleButton = document.getElementById('css-use-example');
+    const cssFlowerExampleButton = document.getElementById('css-use-flower-example');
     const cssNote = document.getElementById('css-note');
     const cssExample = `.msg {
   background: #fdf8e2;
@@ -134,6 +143,34 @@
 
 #chat {
   gap: 10px;
+}`;
+    const cssFlowerExample = `.msg {
+  position: relative;
+  background: #fdf8e2;
+  color: #5c4632;
+  border-radius: 12px;
+}
+
+.user {
+  color: #8b5e3c;
+}
+
+#chat {
+  left: 24px;
+  gap: 10px;
+}
+
+.msg::before {
+  content: "🌸";
+  position: absolute;
+  left: -20px;
+  top: -8px;
+  font-size: 24px;
+  animation: flower-sway 2s ease-in-out infinite;
+}
+
+@keyframes flower-sway {
+  50% { transform: rotate(12deg) translateY(-3px); }
 }`;
 
     async function request(path, body) {
@@ -182,6 +219,7 @@
           cssSaveButton.disabled = true;
           cssResetButton.disabled = true;
           cssExampleButton.disabled = true;
+          cssFlowerExampleButton.disabled = true;
           cssNote.textContent = 'Server masih versi lama. Hentikan lalu jalankan ulang start.bat untuk mengaktifkan editor CSS.';
           return;
         }
@@ -236,10 +274,17 @@
     });
 
     document.getElementById('css-example').textContent = cssExample;
+    document.getElementById('css-flower-example').textContent = cssFlowerExample;
     cssExampleButton.addEventListener('click', () => {
       cssEditor.value = cssExample;
       cssNote.classList.remove('error');
       cssNote.textContent = 'Contoh dimasukkan ke editor; tekan Simpan CSS untuk menerapkannya.';
+      cssEditor.focus();
+    });
+    cssFlowerExampleButton.addEventListener('click', () => {
+      cssEditor.value = cssFlowerExample;
+      cssNote.classList.remove('error');
+      cssNote.textContent = 'Contoh bunga dimasukkan; tekan Simpan CSS untuk menerapkannya.';
       cssEditor.focus();
     });
 

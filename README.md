@@ -47,7 +47,7 @@ Di panel kontrol, tulis aturan CSS pada bagian **Kustomisasi CSS overlay**, lalu
 #chat { gap: 10px; }
 ```
 
-Selector overlay yang tersedia: `.msg` (kartu dan teks pesan), `.user` (nama pengguna), `#chat` (posisi/jarak), `.badges`, `.badge`, dan `.badge-label` (badge TikTok). CSS dari template YouTube/alert lain mungkin memakai elemen atau selector yang tidak ada di proyek ini, misalnya `yt-live-chat-text-message-renderer`, `.hl-c-cont`, `.name`, atau `.message`; aturan itu tidak akan berpengaruh. Contoh bawaan di panel mengadaptasi gaya bubble teddy ke selector overlay ini. Warna khusus owner/moderator/member dan alert donasi/gift belum didukung.
+Selector overlay yang tersedia: `.msg` (kartu dan teks pesan), `.user` (nama pengguna), `#chat` (posisi/jarak), `.badges`, `.badge`, dan `.badge-label` (badge TikTok). Elemen dekoratif dapat dibuat dengan `::before`/`::after`, dan animasi dengan `@keyframes`. Panel menyediakan contoh sederhana serta contoh bunga emoji bergerak. Untuk memakai gambar bunga PNG/SVG, file gambar harus dapat diakses overlay; fitur unggah gambar belum tersedia.
 
 CSS kustom tersimpan pada `custom.css` di folder aplikasi dan tetap berlaku setelah aplikasi dimulai ulang. Tekan **Reset ke bawaan** untuk menghapus aturan kustom. CSS ini tidak dimasukkan ke Git; saat membuat ZIP portable, aturan lokal akan ikut disertakan jika file `custom.css` tersedia.
 
