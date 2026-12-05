@@ -33,12 +33,15 @@
     button:disabled { opacity: .45; cursor: default; }
     #start { background: #e83e78; }
     #stop, #copy, #css-reset { background: #3a4558; }
+    #shutdown-app { background: #57414a; }
     #css-save { background: #357a62; }
     .status { display: grid; grid-template-columns: 130px 1fr; gap: 8px;
               margin-top: 22px; padding: 14px; border-radius: 8px; background: #11151d; }
     .key { color: #aab4c4; }
     #error { min-height: 0; color: #ff8296; white-space: pre-wrap; }
     #error:empty { display: none; }
+    #shutdown-note { min-height: 1.5em; color: #b8c0ce; }
+    #shutdown-note.error { color: #ff8296; }
     #link-section { margin-top: 22px; }
     #link-section[hidden] { display: none; }
     #link { color: #8fd7ff; }
@@ -72,6 +75,10 @@
       <span class="key">Tunnel</span><span id="tunnel-status">-</span>
     </section>
     <p id="error" role="alert"></p>
+    <div class="buttons">
+      <button id="shutdown-app" type="button" disabled>Tutup aplikasi</button>
+    </div>
+    <p id="shutdown-note" role="status" aria-live="polite"></p>
 
     <section id="custom-css">
       <h2>Kustomisasi CSS overlay</h2>
@@ -139,6 +146,8 @@
     const startButton = document.getElementById('start');
     const stopButton = document.getElementById('stop');
     const errorElement = document.getElementById('error');
+    const shutdownButton = document.getElementById('shutdown-app');
+    const shutdownNote = document.getElementById('shutdown-note');
     const linkSection = document.getElementById('link-section');
     const linkInput = document.getElementById('link');
     const copyNote = document.getElementById('copy-note');
@@ -152,6 +161,7 @@
     const decorationUploadButton = document.getElementById('decoration-upload');
     const cssAddDecorationButton = document.getElementById('css-add-decoration');
     const decorationNote = document.getElementById('decoration-note');
+    let refreshTimer;
     const cssExample = `.msg {
   background: #fdf8e2;
   color: #5c4632;
@@ -248,6 +258,21 @@
       }
     }
 
+    async function loadShutdownSupport() {
+      try {
+        const result = await request('/api/shutdown');
+        shutdownButton.disabled = !result.supported;
+      } catch (error) {
+        shutdownButton.disabled = true;
+        if (error.status === 404) {
+          shutdownNote.textContent = 'Server lama. Jalankan ulang aplikasi untuk memakai tombol ini.';
+          return;
+        }
+        shutdownNote.classList.add('error');
+        shutdownNote.textContent = error.message;
+      }
+    }
+
     async function loadCustomCss() {
       try {
         const result = await request('/api/css');
@@ -335,6 +360,22 @@
       }
     });
 
+    shutdownButton.addEventListener('click', async () => {
+      if (!window.confirm('Tutup aplikasi overlay? Sesi LIVE dan tunnel juga akan dihentikan.')) return;
+      shutdownButton.disabled = true;
+      shutdownNote.classList.remove('error');
+      shutdownNote.textContent = 'Menutup aplikasi...';
+      try {
+        await request('/api/shutdown', {});
+        clearInterval(refreshTimer);
+        shutdownNote.textContent = 'Aplikasi sudah ditutup. Tab ini boleh ditutup.';
+      } catch (error) {
+        shutdownButton.disabled = false;
+        shutdownNote.classList.add('error');
+        shutdownNote.textContent = error.message;
+      }
+    });
+
     cssSaveButton.addEventListener('click', () => {
       saveCustomCss(cssEditor.value, 'CSS disimpan dan diterapkan ke overlay.');
     });
@@ -416,7 +457,8 @@
     refresh();
     loadCustomCss();
     loadDecorationSupport();
-    setInterval(refresh, 1500);
+    loadShutdownSupport();
+    refreshTimer = setInterval(refresh, 1500);
   </script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 Overlay Chat TikTok LIVE - Portable Windows x64
 
 1. Ekstrak ZIP ini ke folder.
-2. Klik dua kali start.bat. Panel kontrol lokal akan terbuka di browser.
+2. Klik dua kali start-hidden.vbs agar panel terbuka tanpa terminal.
+   Gunakan start.bat jika ingin melihat log untuk troubleshooting.
 3. Masukkan username TikTok LIVE tanpa @, lalu klik Mulai.
    Masukkan "test" untuk mencoba overlay tanpa LIVE.
 4. Gunakan bagian Kustomisasi CSS overlay untuk mengubah tampilan chat.
@@ -10,7 +11,8 @@ Overlay Chat TikTok LIVE - Portable Windows x64
 5. Tunggu status Tunnel menjadi "ready", lalu salin link HTTPS ke sumber
    Link di TikTok LIVE Studio.
 6. Untuk OBS, tambahkan sumber Browser dengan alamat http://127.0.0.1:3000.
-7. Tekan Hentikan setelah selesai, lalu tutup jendela terminal.
+7. Tekan Hentikan untuk mengakhiri sesi. Tekan Tutup aplikasi untuk menutup
+   server sepenuhnya.
 
 Paket ini menyertakan Node.js dan Cloudflare Tunnel; instalasi terpisah tidak
 diperlukan. Koneksi internet tetap diperlukan. Link Quick Tunnel bersifat

@@ -44,6 +44,7 @@ $requiredFiles = @(
   'overlay.html',
   'control.html',
   'start.bat',
+  'start-hidden.vbs',
   'package.json',
   'README.md',
   'LICENSE',

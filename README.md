@@ -28,10 +28,10 @@ Launcher ini membuka panel kontrol lokal di browser. Untuk versi portable tanpa 
    ```
 
    Quick Tunnel gratis dan tidak memerlukan akun Cloudflare. Jika sudah terpasang di lokasi standar Windows `C:\Program Files (x86)\cloudflared\cloudflared.exe`, aplikasi akan menemukannya otomatis.
-5. Klik dua kali `start.bat`, atau jalankan `npm start` di terminal. Panel kontrol akan terbuka di `http://127.0.0.1:3001`.
+5. Klik dua kali `start-hidden.vbs` agar panel terbuka tanpa jendela terminal. Gunakan `start.bat` atau `npm start` bila ingin melihat log untuk troubleshooting. Panel kontrol terbuka di `http://127.0.0.1:3001`.
 6. Masukkan username TikTok yang sedang LIVE (tanpa `@`), lalu tekan **Mulai**. Untuk mencoba tanpa LIVE, masukkan `test`.
 7. Tunggu status **Tunnel: ready** dan link HTTPS tampil. Tekan **Salin link**, lalu masukkan link tersebut ke sumber **Link** di TikTok LIVE Studio.
-8. Biarkan jendela terminal dan aplikasi tetap berjalan selama digunakan. Tekan **Hentikan** di panel setelah selesai, lalu tutup jendela terminal.
+8. Biarkan aplikasi tetap berjalan selama digunakan. Tekan **Hentikan** untuk mengakhiri sesi LIVE; tekan **Tutup aplikasi** untuk mematikan server dan tunnel sepenuhnya.
 
 Jika `cloudflared` dipasang di lokasi lain, atur variabel lingkungan `CLOUDFLARED_PATH` ke lokasi file executable-nya. Jika tombol Mulai menampilkan error `spawn cloudflared ENOENT`, pasang Cloudflare Tunnel atau atur variabel tersebut.
 
@@ -53,7 +53,7 @@ CSS kustom tersimpan pada `custom.css` di folder aplikasi dan tetap berlaku sete
 
 ## Menggunakan ZIP portable di laptop lain
 
-ZIP portable Windows x64 berisi runtime Node.js, dependensi, dan `cloudflared.exe`. Di laptop tujuan, ekstrak ZIP lalu klik dua kali `start.bat`; Node.js dan Cloudflare Tunnel tidak perlu dipasang terpisah. Laptop tetap perlu Windows 64-bit dan koneksi internet. Link Quick Tunnel baru dibuat setiap sesi dan bersifat publik/sementara.
+ZIP portable Windows x64 berisi runtime Node.js, dependensi, dan `cloudflared.exe`. Di laptop tujuan, ekstrak ZIP lalu klik dua kali `start-hidden.vbs` untuk menjalankan aplikasi tanpa terminal. Gunakan `start.bat` bila perlu melihat log. Tombol **Tutup aplikasi** di panel menutup server tersembunyi dengan aman. Node.js dan Cloudflare Tunnel tidak perlu dipasang terpisah. Laptop tetap perlu Windows 64-bit dan koneksi internet. Link Quick Tunnel baru dibuat setiap sesi dan bersifat publik/sementara.
 
 ## Membuat ZIP portable Windows
 

@@ -76,6 +76,8 @@ let controlServer;
 let activeConnection;
 let tunnelProcess;
 let testInterval;
+let shutdownPromise;
+let shuttingDown = false;
 
 const session = {
   running: false,
@@ -236,6 +238,28 @@ async function stopSession() {
   session.error = error;
 }
 
+function closeHttpServer(server) {
+  return new Promise((resolve, reject) => {
+    if (!server?.listening) {
+      resolve();
+      return;
+    }
+    server.close((error) => error ? reject(error) : resolve());
+  });
+}
+
+function shutdown() {
+  if (shutdownPromise) return shutdownPromise;
+  shuttingDown = true;
+  shutdownPromise = (async () => {
+    await stopSession();
+    for (const client of wss.clients) client.terminate();
+    await new Promise((resolve) => wss.close(resolve));
+    await Promise.all([closeHttpServer(overlayServer), closeHttpServer(controlServer)]);
+  })();
+  return shutdownPromise;
+}
+
 function sendJson(res, status, body) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -281,6 +305,10 @@ async function handleControlRequest(req, res) {
   }
   if (req.method === 'GET' && path === '/api/status') {
     sendJson(res, 200, getSessionStatus());
+    return;
+  }
+  if (req.method === 'GET' && path === '/api/shutdown') {
+    sendJson(res, 200, { supported: true });
     return;
   }
   if (req.method === 'GET' && path === '/api/css') {
@@ -369,6 +397,10 @@ async function handleControlRequest(req, res) {
     return;
   }
   if (req.method === 'POST' && path === '/api/start') {
+    if (shuttingDown) {
+      sendJson(res, 503, { error: 'Aplikasi sedang ditutup.' });
+      return;
+    }
     let body;
     try {
       body = await readJsonBody(req);
@@ -403,6 +435,20 @@ async function handleControlRequest(req, res) {
   if (req.method === 'POST' && path === '/api/stop') {
     await stopSession();
     sendJson(res, 200, getSessionStatus());
+    return;
+  }
+  if (req.method === 'POST' && path === '/api/shutdown') {
+    if (shuttingDown) {
+      sendJson(res, 409, { error: 'Aplikasi sedang ditutup.' });
+      return;
+    }
+    shuttingDown = true;
+    sendJson(res, 202, { message: 'Aplikasi sedang ditutup.' });
+    res.once('finish', () => {
+      void shutdown().catch((error) => {
+        console.error(`Aplikasi gagal ditutup dengan bersih: ${error.message}`);
+      });
+    });
     return;
   }
   sendJson(res, 404, { error: 'Halaman atau endpoint tidak ditemukan.' });
@@ -443,12 +489,10 @@ if (username) {
 }
 
 process.on('SIGINT', () => {
-  void stopSession().finally(() => {
-    for (const client of wss.clients) client.close();
-    wss.close();
-    overlayServer.close();
-    controlServer?.close();
-  });
+  void shutdown().catch((error) => console.error(`Aplikasi gagal ditutup: ${error.message}`));
+});
+process.on('SIGTERM', () => {
+  void shutdown().catch((error) => console.error(`Aplikasi gagal ditutup: ${error.message}`));
 });
 process.on('exit', () => {
   if (tunnelProcess && tunnelProcess.exitCode === null) tunnelProcess.kill();
